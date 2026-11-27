@@ -38,6 +38,10 @@ describe("ArcCredit Lending Protocol", function () {
     await lending.waitForDeployment();
     const lendingAddress = await lending.getAddress();
     
+    // Seed lending pool liquidity (the contract has no deposit function, so the pool is funded by direct transfer)
+    await usdc.mint(lendingAddress, ethers.parseUnits("100000", 6));
+    await eurc.mint(lendingAddress, ethers.parseUnits("100000", 6));
+    
     // Approve lending contract to spend USDC and EURC
     await usdc.connect(borrower).approve(lendingAddress, ethers.parseUnits("10000", 6));
     await eurc.connect(borrower).approve(lendingAddress, ethers.parseUnits("10000", 6));
@@ -162,7 +166,8 @@ describe("ArcCredit Lending Protocol", function () {
       const [, , interestBefore] = await lending.getLoanStatus(borrower.address);
       
       // Fast-forward 30 days
-      await ethers.provider.send("hardhat_mine", ["0x9600"]);
+      await ethers.provider.send("evm_increaseTime", [30 * 24 * 60 * 60]);
+      await ethers.provider.send("evm_mine", []);
       
       await lending.accrueInterest(borrower.address);
       
